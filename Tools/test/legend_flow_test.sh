@@ -105,6 +105,14 @@ Reset(), OCR.Q := [Read(["Don't Miss Out!", 400, 180, 200, 24])]
 Check("the popup is closed with its red X", CloseTournament() && InStr(calls, "Clk 607,107;"), calls)
 Reset(), OCR.Q := [Read(["Don't Miss Out!", 400, 180, 200, 24]), Read(["Don't Miss Out!", 400, 180, 200, 24])]
 Check("still there after the click: not counted as closed", !CloseTournament(), calls)
+; RNG 28 Nov (Premium 3.2.179, "player ui in the way, can't select portal tab"): UPD 21.5's smaller "Don't Miss Out!
+; You haven't tried the Infinity Mansion" popup under the party panel. Its X is right by its title (747-774, 204-225);
+; the party panel's X (769-789, 105-119) was in the box looked at, won as the bigger spot and was clicked: "Leave
+; party?" over the window behind. The X nearest the title's corner now
+Reset(), scr := Fake([[ox + 750, oy + 206, 18, 0xE02020], [ox + 769, oy + 104, 20, 0xE02020]]), OCR.Q := [Read(["Don't Miss Out!", 610, 222, 140, 14])]
+CloseTournament()
+Check("the Infinity Mansion popup: its own X clicked, not the party panel's above it (Leave party?)", RegExMatch(calls, "Clk 7[56]\d,21\d;") && !InStr(calls, ",11"), calls)
+scr := Fake([[ox + 600, oy + 100, 16, 0xE02020]])
 
 ; --- the list switch above Select World (read area x 500, y 60)
 Reset(), OCR.Q := [Read(["Legend Stages", 150, 40, 100, 20]), Read(["Main Stages", 150, 40, 100, 20])]

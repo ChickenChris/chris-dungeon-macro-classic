@@ -230,7 +230,9 @@ CloseTournament() {
             if !RegExMatch(ln.Text, "i)miss\s*out")    ; its title (a "Tournament" sign elsewhere isn't it)
                 continue
             Fresh()
-            if !RedSpotAt(FindText(), ox, oy, Round(ln.x), Max(0, Round(ln.y) - 140), Min(799, Round(ln.x + ln.w) + 140), Round(ln.y + ln.h), &cx, &cy)
+            ; its X: the red spot nearest the title's top right. UPD 21.5's smaller "Infinity Mansion" one sits under
+            ; the party panel, whose X (bigger) was clicked: "Leave party?" over the window behind (RNG 28 Nov)
+            if !RedSpotAt(FindText(), ox, oy, Round(ln.x), Max(0, Round(ln.y) - 140), Min(799, Round(ln.x + ln.w) + 140), Round(ln.y + ln.h), &cx, &cy, [Round(ln.x + ln.w), Round(ln.y)])
                 return false
             Clk(cx, cy)
             Wait(600)
@@ -246,8 +248,9 @@ CloseTournament() {
 }
 
 ; the middle of the biggest bright red spot (r > 190, g and b < 70, 12+ pixels) in a part of the
-; game area, looked at every 2nd pixel. The rightmost one wins a tie (a close X sits top right)
-RedSpotAt(scr, ox, oy, x1, y1, x2, y2, &cx := 0, &cy := 0) {
+; game area, looked at every 2nd pixel. The rightmost one wins a tie (a close X sits top right). near ([x, y]): the
+; spot nearest that point instead (3+ dots), whatever its size
+RedSpotAt(scr, ox, oy, x1, y1, x2, y2, &cx := 0, &cy := 0, near := "") {
     cells := Map(), pts := []
     y := y1
     while y <= y2 {
@@ -264,10 +267,17 @@ RedSpotAt(scr, ox, oy, x1, y1, x2, y2, &cx := 0, &cy := 0) {
         }
         y += 2
     }
-    best := 0
-    for k, cl in cells
-        if !best || cl.n > best.n || (cl.n = best.n && cl.sx / cl.n > best.sx / best.n)
+    best := 0, bestD := 0
+    for k, cl in cells {
+        if IsObject(near) {
+            if cl.n < 3
+                continue
+            d := (cl.sx / cl.n - near[1]) ** 2 + (cl.sy / cl.n - near[2]) ** 2
+            if !best || d < bestD
+                best := cl, bestD := d
+        } else if !best || cl.n > best.n || (cl.n = best.n && cl.sx / cl.n > best.sx / best.n)
             best := cl
+    }
     if !best
         return false
     ; a spot can lie across two cells: everything red within 16 px of the best cell's middle
