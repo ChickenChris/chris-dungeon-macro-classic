@@ -2458,10 +2458,13 @@ HandleDungeonPopups() {
 ; lenient: the round may already be playing (loaded behind Fool's Hunt's freeze), so the green
 ; wave bar counts as loaded too (by its colour range; otherwise only right after a teleport)
 LoadStage(knownMap := "", knownDepth := "", lenient := false, fromRoom := false) {
-    global curMap, curDepth, mapHow, stageActive
+    global curMap, curDepth, mapHow, stageActive, lastResult
     ; a new stage: fresh units, vote and placing. (A stage stopped half-way with F3 stayed
     ; "active", so the next stage skipped the vote and placing and looked for the old units)
     stageActive := false
+    ; and the last round's result is over: a stage never seen (2 minutes) ends on its own results, read afresh
+    ; (mmanimals 27 Nov: a Misty Tower floor lost with nothing placed was taken as the floor before's win)
+    lastResult := ""
     Step("loading the map")
     ; a map loading is progress: the watchdog's 4 minutes start again (Chris 9 Nov: a defeat, the lobby, the
     ; party and Summer Hunt took 4 minutes, and it went back to the lobby while the next map was loading)
@@ -2477,8 +2480,12 @@ LoadStage(knownMap := "", knownDepth := "", lenient := false, fromRoom := false)
     t0 := A_TickCount, waitShot := false
     loop {
         Snap()
-        if curMap = "Unknown" || !checked {
-            name := MatchLoadingScreen()
+        ; a map known from the room panel: double-checked on the loading screen's text and name pictures only (a
+        ; scenery match doesn't count for it), and not once the stage shows. mmanimals 27-28 Nov (Misty Tower's next
+        ; floor): the first look landed on the black before the loading screen, the scenery pictures took about 90 s,
+        ; the vote and its Units button came and went, and the floor was never seen
+        if curMap = "Unknown" || !checked && !IsLoaded() {
+            name := MatchLoadingScreen(curMap = "Unknown")
             if name = "" && curMap = "Unknown"
                 name := MapFromBanner(), mapHow := "map banner"
             if name != "" && curMap = "Unknown" {
@@ -2540,7 +2547,7 @@ LoadStage(knownMap := "", knownDepth := "", lenient := false, fromRoom := false)
 ; all loading screens are checked against one screenshot
 ; 1) read the "Traveling to... <map>" text on the loading screen (Windows' built-in OCR)
 ; 2) fall back to matching loading-screen pictures
-MatchLoadingScreen() {
+MatchLoadingScreen(scenery := true) {
     global mapHow
     ; Summer Hunt with Find Match: its loading screen names the hour's map, not the match's, so the map
     ; comes from the round's own title instead (as with Play Here, where both say the same)
@@ -2552,7 +2559,7 @@ MatchLoadingScreen() {
     if FoolMode()                               ; Summer Hunt: the text only (and the banner later). The plain
         return ""                               ; map's pictures matched its event version (Planet Greenie (Summer))
     name := MapFromNamePics(), mapHow := "map name picture"
-    if name != ""
+    if name != "" || !scenery
         return name
     mapHow := "scenery picture"
     Snap()
