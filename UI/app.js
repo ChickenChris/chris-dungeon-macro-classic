@@ -651,11 +651,17 @@ function renderCurses() {
 // the Keyboard setting: [value, what the dropdown shows]
 const KEYBOARDS = [["Auto", "Auto (detect it)"], ["QWERTY", "QWERTY (English and most others)"], ["AZERTY", "AZERTY (French, Belgian)"],
   ["QWERTZ", "QWERTZ (German, Swiss, Czech...)"], ["Non-Latin", "Russian, Greek, other non-Latin"]];
+const HOOK_EVERY = [[0, "Off"], [1, "Every hour"], [3, "Every 3 hours"], [6, "Every 6 hours"], [12, "Every 12 hours"], [24, "Once a day"]];
 function renderSettings() {
   const kb = $("#kbSel");
   if (kb) {
     kb.innerHTML = options(KEYBOARDS.map((k) => k[1]), Math.max(0, KEYBOARDS.findIndex((k) => k[0] === (S.cfg.keyboard || "Auto"))));
     kb.onchange = () => setVal("keyboard", KEYBOARDS[+kb.value][0]);
+  }
+  const he = $("#hookEvery");                  // a Discord summary every few hours (hookEvery: hours, 0 off; Premium)
+  if (he) {
+    he.innerHTML = options(HOOK_EVERY.map((h) => h[1]), Math.max(0, HOOK_EVERY.findIndex((h) => h[0] === +(S.cfg.hookEvery || 0))));
+    he.onchange = () => setVal("hookEvery", HOOK_EVERY[+he.value][0]);
   }
   $("#speed").innerHTML = options(S.speeds, S.cfg.placeSpeed - 1);
   $("#speed").onchange = (e) => setVal("placeSpeed", +e.target.value + 1);
