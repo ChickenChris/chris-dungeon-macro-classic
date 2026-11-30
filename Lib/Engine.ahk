@@ -8538,9 +8538,16 @@ WatchdogCheck() {
     if now - wdRoundAt >= 240000 {
         wdFires++
         throw MacroRecover("Nothing happened for 4 minutes: no round started (last step: " st "). "
-            . (wdFires >= 2 ? "Rejoining your server" : "Going back to the lobby"))
+            . (WdGivesUp() ? "4 times in a row, rejoining didn't help"
+                . (InStr(st, "dungeon") ? " (out of dungeon keys? a dungeon needs one)" : "")
+                . ". Stopped the macro, your Roblox windows are left as they are. F2 to start it again"
+            : wdFires >= 2 ? "Rejoining your server" : "Going back to the lobby"))
     }
 }
+
+; the 4th time in a row without a round: stopped (Zynx 30 Nov: out of dungeon keys, a dungeon never opened, and the
+; macro went back to the lobby or rejoined every 6 minutes for 4 hours)
+WdGivesUp() => wdFires >= 4
 
 ; C (Chris 24 Nov, "Sometimes the macro enters a whole different game"; his recording: 40 s into a Misty
 ; Village round the game went, a white screen then black, and 5 minutes later Roblox was in another game
@@ -8587,6 +8594,11 @@ WatchdogRecover(msg) {
     try {
         AddLog(msg)
         DbgSaveSoon(wdLeft ? "Anime Adventures gone from Roblox in a round" : "stuck: no round for 4 minutes")
+        if WdGivesUp() {
+            try SendWebhook("Macro stopped", msg "`n" Summary(), 0xDC2626)
+            StopMacro()
+            Chk()                               ; (out of the main loop)
+        }
         try SendWebhook("Macro was stuck", msg, 0xF59E0B)
         if wdFires >= 2 || wdLeft               ; (another game: no lobby to go back to)
             RejoinToLobby()

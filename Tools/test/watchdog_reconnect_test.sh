@@ -13,12 +13,12 @@ import re, sys
 src = open(sys.argv[2] + "/Lib/Engine.ahk", encoding="utf-8-sig").read()
 missing = []
 def fn(n):
-    m = re.search(r"^" + n + r"\([^)\n]*\) \{.*?^\}", src, re.S | re.M)
+    m = re.search(r"^" + n + r"\([^)\n]*\) \{.*?^\}", src, re.S | re.M) or re.search(r"^" + n + r"\([^)\n]*\) =>[^\n]*", src, re.M)
     if m:
         return m.group(0)
     missing.append(n)
     return n + '(p*) => false'
-parts = [fn(n) for n in ["CheckConnection", "WatchdogCheck"]]
+parts = [fn(n) for n in ["CheckConnection", "WatchdogCheck", "WdGivesUp"]]
 body = r'''#Requires AutoHotkey v2.0
 OnError((e, m) => (FileAppend("ERROR " e.Message " (line " e.Line ")`n", "*"), ExitApp(3)))
 class MacroRecover extends Error {

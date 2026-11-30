@@ -29,7 +29,7 @@ global fails := 0, running := true, paused := false, manualRun := false, cancelM
 global stepNow := "lobby: going to Summer Hunt", stepAt := 0, fakeNow := 1000000, logs := [], calls := [], saves := [], ticks := 0, plan := Map()
 global wdRoundAt := 0, wdFires := 0, wdBusy := false, wdStepTold := Map(), wdLastAt := 0, wdInStage := false
 global wdGearSeen := false, wdGearMiss := 0, wdGearAt := 0, wdLeft := false
-global gear := true, gearLooks := 0, shots := []
+global gear := true, gearLooks := 0, shots := [], noRound := false, hooks := []
 global idleSince := 0, slotStops := 0, slotCap := 0, slotOne := 0, slotFull := 0, autoOpenSeen := 0, autoOpenOff := 0, clickOpened := 0, icFloors := 0, icFloor := 0
 Check(name, ok, got := "") {
     global fails
@@ -59,7 +59,13 @@ BackToLobby() {
     return true
 }
 RejoinToLobby() => calls.Push("rejoin")
-SendWebhook(t, d, c := 0, p*) => calls.Push("webhook")
+SendWebhook(t, d, c := 0, p*) => (calls.Push("webhook"), hooks.Push(t ": " d))
+Summary() => "3 won, 0 lost"
+StopMacro() {
+    global running
+    running := false
+    calls.Push("stop")
+}
 DbgSaveSoon(r) => saves.Push(r)
 SaveDebugShot(t) => shots.Push(t)
 FoolGear() {                                    ; the settings gear in the bottom left corner
@@ -74,7 +80,7 @@ SlotReady(n) => false
 Tick() {
     global ticks, fakeNow, running, stageActive
     ticks++
-    if ticks = 16                               ; a round between the 2nd and the 3rd time
+    if ticks = 16 && !noRound                   ; a round between the 2nd and the 3rd time
         stageActive := true
     if ticks = 17
         stageActive := false
@@ -83,7 +89,7 @@ Tick() {
     fakeNow += 60000
     Wait(5)
 }
-''' + cls("MacroStop") + "\n" + cls("MacroRecover") + "\n" + "\n".join(fn(n) for n in ["Chk", "Wait", "EngineRun", "WatchdogCheck", "WatchdogGame", "WatchdogStepStuck", "WatchdogRecover"]) + r'''
+''' + cls("MacroStop") + "\n" + cls("MacroRecover") + "\n" + "\n".join(fn(n) for n in ["Chk", "Wait", "EngineRun", "WatchdogCheck", "WatchdogGame", "WatchdogStepStuck", "WatchdogRecover", "WdGivesUp"]) + r'''
 
 ; A: no round for 4 minutes, from deep in a wait -> back to the lobby, and the loop goes on; the 2nd
 ; time in a row -> rejoin; a round in between -> back to the lobby again
@@ -132,6 +138,21 @@ ticks := 0, running := true, calls := [], logs := [], wdRoundAt := 0, wdFires :=
 EngineRun()
 Check("going back to the lobby failed: logged and the main loop went on", ticks > 6 && LogHas("no Roblox window"), ticks)
 lobbyErr := false, running := true
+
+; Zynx 30 Nov (Premium 3.2.180, "wtf is wrong w macro ... after 11 hour run"): out of dungeon keys, opening the
+; dungeon did nothing, and the watchdog went back to the lobby or rejoined every 6 minutes for 4 hours. The 4th time
+; in a row without a round: stopped, with why (and Discord told)
+ticks := 0, running := true, calls := [], logs := [], hooks := [], wdRoundAt := 0, wdFires := 0, wdLastAt := 0, noRound := true
+stepNow := "opening the dungeon"
+EngineRun()
+acts := ""
+for c in calls
+    if c != "webhook"
+        acts .= c " "
+Check("no round 4 times in a row (Zynx: out of dungeon keys, 4 hours of rejoins): the macro stops", acts = "lobby rejoin rejoin stop " && !running, acts)
+Check("  Discord: 'Macro stopped', with why", hooks.Length && InStr(hooks[hooks.Length], "Macro stopped: Nothing happened for 4 minutes") && InStr(hooks[hooks.Length], "4 times in a row"), hooks.Length ? hooks[hooks.Length] : "")
+Check("  the log says why: a dungeon that wouldn't open, so maybe no dungeon keys", LogHas("4 times in a row") && LogHas("dungeon keys"), logs.Length ? logs[logs.Length] : "")
+noRound := false, running := true
 
 ; B: a placement wait of 3 minutes in a round: explained once, with a recording; the round goes on
 logs := [], saves := [], stageActive := true, wdInStage := false
