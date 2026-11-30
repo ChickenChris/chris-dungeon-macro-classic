@@ -4739,7 +4739,7 @@ PlaceSlotAt(ctx, n, need) {
             if got >= need
                 break
             key := p.x "," p.y
-            if ctx.used.Has(key) || ctx.fails.Get(key "|" n, 0) || NextToUnit(p.x, p.y)
+            if ctx.used.Has(key) || ctx.fails.Get(key "|" n, 0) || NextToUnit(p.x, p.y, n)
                 continue
             if StageOver() {
                 ctx.over := true
@@ -4773,7 +4773,7 @@ PlaceSlotAt(ctx, n, need) {
             here := ctx.cursor, p := pts[here], key := p.x "," p.y
             ctx.cursor := Mod(ctx.cursor, pts.Length) + 1
             tried++
-            if ctx.used.Has(key) || ctx.fails.Get(key, 0) >= 2 || NextToUnit(p.x, p.y)
+            if ctx.used.Has(key) || ctx.fails.Get(key, 0) >= 2 || NextToUnit(p.x, p.y, n)
                 continue
             if StageOver() {
                 ctx.over := true
@@ -6064,12 +6064,19 @@ ReadYellowNumber(x, y, w, h) {
 
 ; a spot right next to a unit that's already down: clicking it there selects that unit
 ; instead of placing (the game says there's no space), which used to count as placed
-NextToUnit(x, y) {
-    for u in placedUnits
-        if (u.x - x) ** 2 + (u.y - y) ** 2 < 22 ** 2
+; a unit there already (22 px). A unit that takes more room, like a farm (Bulma; its slot's "More room"
+; switch on the Units page, Chris 30 Nov: "farms like bulma are placed a bit further away as she takes more
+; space"): 40 px from it, and when placing one (n: the slot being placed), 40 px from every unit
+NextToUnit(x, y, n := 0) {
+    big := FarmSlot(n)
+    for u in placedUnits {
+        r := big || u.HasOwnProp("slot") && FarmSlot(u.slot) ? 40 : 22
+        if (u.x - x) ** 2 + (u.y - y) ** 2 < r ** 2
             return true
+    }
     return false
 }
+FarmSlot(n) => IsInteger(n) && n >= 1 && n <= cfg["slots"].Length && cfg["slots"][n].HasOwnProp("farm") && cfg["slots"][n].farm
 
 NearUnit(x, y, r) {
     for u in placedUnits
@@ -8170,19 +8177,42 @@ RejoinToLobby() {
 
 ; Opens Anime Adventures: your private server link, else a public server. The old "roblox://placeID="
 ; link opened a completely different game for some players after a disconnect (Roblox now wants
-; "placeId", or its newer experiences/start link): every other try uses the other format
+; "placeId", or its newer experiences/start link): every other try uses the other format. Your private
+; server link the same way: its Roblox app link first (no browser), then the link as you wrote it
 Launch(try_ := 1) {
     link := Trim(cfg["psLink"])
+    app := link != "" ? PsDeepLink(link) : ""
     try {
-        if link != ""
+        if app != "" && Mod(try_, 2) {
+            AddLog("Opening your private server in Roblox, without the browser")
+            Run app
+        } else if link != "" {
+            if app != ""
+                AddLog("Opening your private server link in the browser")
             Run link
-        else if Mod(try_, 2)
+        } else if Mod(try_, 2)
             Run "roblox://experiences/start?placeId=" AA_PLACE_ID
         else
             Run "roblox://placeId=" AA_PLACE_ID
     } catch as err {
         AddLog("Couldn't open Roblox: " err.Message)
     }
+}
+
+; your private server's web link as the Roblox app's own link, which opens Roblox without the browser
+; (kazuya 30 Nov: after a disconnect his link was opened again and Roblox never came back; a web link
+; opens the browser first, which can ask "Open Roblox?" and wait there): roblox.com/share?code=X&type=Server
+; and the older roblox.com/games/ID/..?privateServerLinkCode=X. "" for anything else (a roblox:// link
+; already, another kind of share link, another site): that one is opened as it is
+PsDeepLink(link) {
+    if !RegExMatch(link, "i)^(?:https?://)?(?:www\.|web\.)?roblox\.com/")
+        return ""
+    if RegExMatch(link, "i)^[^?#]*/share\?") && RegExMatch(link, "i)[?&]type=Server(?:[&#]|$)")
+        && RegExMatch(link, "i)[?&]code=([A-Za-z0-9_-]+)", &c)
+        return "roblox://navigation/share_links?code=" c[1] "&type=Server"
+    if RegExMatch(link, "i)^[^?#]*/games/(\d+)", &g) && RegExMatch(link, "i)[?&]privateServerLinkCode=([A-Za-z0-9_-]+)", &c)
+        return "roblox://experiences/start?placeId=" g[1] "&linkCode=" c[1]
+    return ""
 }
 
 ; closes the Roblox that's open (its own process too if it hangs), e.g. a game that isn't Anime Adventures

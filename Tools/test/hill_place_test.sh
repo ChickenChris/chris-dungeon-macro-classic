@@ -41,7 +41,7 @@ SlotCost(n) => 500
 ReadYen() => yen
 CountPlaced(n) => placedUnits.Length
 CapKey(n) => n
-NextToUnit(x, y) => false
+NextToUnit(x, y, p*) => false
 StageOver() => now > 900000
 Step(t) => 0
 AddLog(t) {
