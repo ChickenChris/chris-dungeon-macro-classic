@@ -32,7 +32,7 @@ Notify(t, p*) {
 }
 ; Windows, faked: which way of moving the mouse gets through ("normal", "event", "setcursor" or "none")
 WinGetClientPos(&x := 0, &y := 0, &w := 0, &h := 0, p*) {
-    x := 100, y := 50
+    x := 100, y := 50, w := 800, h := 600
 }
 CoordMode(p*) => 0
 WinGetProcessName(p*) => "RobloxPlayerBeta.exe"
@@ -61,6 +61,12 @@ Check("the mouse moves the normal way: nothing said", lg = "" && note = "", lg)
 works := "event", lg := ""
 RbxMove(200, 150)
 Check("only with SendEvent (the macro's clicks are SendEvent too): said, no alarm", InStr(lg, "only moved with SendEvent") && !InStr(lg, "blocking") && note = "", lg)
+; kazuya 30 Nov (3.2.180): "Windows didn't let the macro move the mouse (stuck at 651,527)" right after the camera
+; set-up, a dozen times: 651,527 is his game's middle (251 + 400, 228 + 299), where Roblox itself holds the mouse
+; while the camera turns. Not Windows: nothing to say
+works := "none", lg := "", note := "", cur := [500, 350]
+RbxMove(200, 150)
+Check("stuck at the game's middle (Roblox holding the mouse there itself): nothing said", !InStr(lg, "Windows") && note = "", lg)
 works := "setcursor", lg := ""
 RbxMove(600, 400)
 Check("only with SetCursorPos: said that Windows is blocking the macro's clicks", InStr(lg, "blocking the macro's clicks"), lg)

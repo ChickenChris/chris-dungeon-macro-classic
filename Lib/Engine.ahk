@@ -8694,7 +8694,7 @@ Clk(x, y, btn := "Left") {
 RbxMove(x, y) {
     static told := 0
     try {
-        WinGetClientPos &ox, &oy, , , RBX
+        WinGetClientPos &ox, &oy, &ow, &oh, RBX
         old := A_CoordModeMouse
         CoordMode "Mouse", "Screen"
         try MouseMove ox + x, oy + y
@@ -8721,7 +8721,10 @@ RbxMove(x, y) {
             ; way as its mouse (Chris 25 Nov: Play clicked, nothing opened, in every mode; the log only said
             ; the line above)
             stuck := Abs(mx - ox - x) > 4 || Abs(my - oy - y) > 4
-            if (stuck || how = "SetCursorPos") && A_TickCount - told > 120000 {
+            ; stuck at the game's middle: Roblox holding the mouse there itself (a camera turn), not Windows
+            ; (kazuya 30 Nov: "stuck at 651,527", his game's middle, a dozen times after the camera set-up)
+            mid := stuck && Abs(mx - ox - ow / 2) <= 3 && Abs(my - oy - oh / 2) <= 3
+            if !mid && (stuck || how = "SetCursorPos") && A_TickCount - told > 120000 {
                 told := A_TickCount
                 fg := ""
                 try fg := WinGetProcessName("A")
