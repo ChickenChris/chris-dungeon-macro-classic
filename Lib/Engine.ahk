@@ -3512,7 +3512,31 @@ SetupCamera() {
     Clk(569, 72), Wait(300)
     Clk(569, 72), Wait(200)
     CloseChat()
+    RoundBegunWait()
     GoToSpot(curMap)
+}
+
+; a round's start: Teleport to Spawn waits for the round to begin (Henrik 1 Dec, Sky Island: a round there
+; starts you off spawn, and Teleport back to Spawn clicked 1-2 s after the map showed, before the round had
+; begun, did nothing: the walk went from the wrong place, every round. His own click a moment later worked).
+; Begun: the big blue map name (then 1 s more) or the Start vote, up to 6 s. Not when the blue name was read
+; already (the map found by it), in Summer Hunt (its countdown comes first, the name only after it), or
+; with Teleport to spawn off
+RoundBegunWait() {
+    if mapHow = "map banner" || FoolMode() || !cfg["tpSpawn"]
+        return
+    t0 := TickNow(), told := false
+    while TickNow() - t0 < 6000 {
+        if Det("VoteStart")
+            return
+        if MapFromBanner() != "" {
+            Wait(1000)
+            return
+        }
+        if !told
+            Step("waiting for the round to begin"), told := true
+        Wait(250)
+    }
 }
 
 ; Teleport FIRST (puts the character back on spawn facing the same way every time),
