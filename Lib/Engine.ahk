@@ -7556,7 +7556,13 @@ EndByColour() => ColorShare(280, 384, 360, 404, (r, g, b) => g >= 170 && r <= 12
 ; The results under it couldn't be read: the end wasn't seen and the macro went on upgrading units on the results
 ; until Chris paused it (debug_20261123_101915, 094046; its Next under the shop is a duller green than the end
 ; check takes). Its title read, then its X (582,210) and "LEAVE THE SHOP?" Leave (Chris's screenshot)
-VillageShopUp() => OcrFindWord(240, 175, 330, 70, "i)^village$|^shop", &sx, &sy)
+VillageShopUp() => XpPanelUp() && ShopXShown() || OcrFindWord(240, 175, 330, 70, "i)^village$|^shop", &sx, &sy)
+; its red X (566-598 x 196-224) with the white cross, on the results: mmanimals 2 Dec (3.2.182), the shop's glow
+; pulses behind "Village Shop!", Windows' text reader didn't get the title and the macro sat on the VICTORY under
+; the shop for 13 minutes. In all 255 recorded frames with the shop (3 players), in none of 387 other results
+; frames (12 players: at most 0.12 red there)
+ShopXShown() => ColorShare(566, 196, 598, 224, (r, g, b) => r >= 170 && g <= 90 && b <= 90) >= 0.3
+    && ColorShare(574, 203, 590, 217, (r, g, b) => r >= 200 && g >= 200 && b >= 200) >= 0.1
 VillageShopClose() {
     static told := false
     if !VillageShopUp()

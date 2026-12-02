@@ -37,6 +37,7 @@ AddLog(t) {
 Wait(ms) => 0
 Stale() => 0
 XpPanelUp() => xpUp
+ShopXShown() => false                           ; (its red X by colour: village_shop_x_test)
 WaitFor(f, ms, step := 100) {
     loop Max(1, ms // 500)
         if f()
