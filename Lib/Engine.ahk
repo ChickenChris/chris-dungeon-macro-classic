@@ -4784,7 +4784,7 @@ PlaceSlotAt(ctx, n, need) {
                 took := 0
                 for u in TakeUnseen(n)
                     newUnits.Push(u), got++, took++, AddLog("Placed slot " n "  (" got "/" need ", found on the map)")
-                if !took && poorRounds < 120 && !EnoughYen(n) {
+                if !took && poorRounds < 120 && (!EnoughYen(n) || !SlotReady(n)) {   ; (its card greyed: the yen)
                     poor := true                ; not enough yen yet: the spot isn't bad, wait for the yen
                     break
                 }
@@ -4821,7 +4821,7 @@ PlaceSlotAt(ctx, n, need) {
                 took := 0
                 for u in TakeUnseen(n)
                     newUnits.Push(u), got++, took++, AddLog("Placed slot " n "  (" got "/" need ", found on the map)")
-                if !took && poorRounds < 120 && !EnoughYen(n) {
+                if !took && poorRounds < 120 && (!EnoughYen(n) || !SlotReady(n)) {   ; (its card greyed: the yen)
                     poor := true                ; not enough yen yet: the spot isn't bad, wait for the yen
                     ctx.cursor := here          ; and it's tried again (not the next spot out: a bigger circle every time)
                     break
@@ -7128,9 +7128,21 @@ IsSummonMenu() {
 ; Now the dark stats box with either the gold bar (0.2: menus 0.38+, nothing else above 0.09) or the
 ; red X on its corner (268-286 x 217-235: 0.67+ on every menu, 0 elsewhere). Checked on 352
 ; screenshots and 198 recorded frames: every menu, nothing else
-NewMenu() => ColorShare(150, 262, 275, 355, (r, g, b) => r <= 45 && g <= 30 && b <= 35) >= 0.6
-    && (ColorShare(150, 234, 262, 250, (r, g, b) => r >= 55 && r <= 130 && g >= 35 && g <= 95 && b <= 25) >= 0.2
-        || ColorShare(268, 217, 286, 235, (r, g, b) => r >= 170 && g <= 90 && b <= 90) >= 0.3 && MenuXWhite() >= 0.15)
+; a unit's menu (UPD 21): its black body, with the gold UPG bar or the red X and its white cross. A unit with a
+; power line under UPG ("+ Gale of the Moon", Demonic Stomp...) leaves less of the body black: 0.49-0.56 in 62
+; recorded frames of 4 players, 0.6+ without one. Henrik 2 Dec: his 3rd Snow Reaper's menu came late and wasn't
+; seen, and a 4th was tried spot after spot ("it places 3 rukias but keeps trying to place more"). With the gold
+; bar, the red X and its white cross all there, 0.45 is enough (none of 3975 recorded frames without a menu)
+NewMenu() {
+    body := ColorShare(150, 262, 275, 355, (r, g, b) => r <= 45 && g <= 30 && b <= 35)
+    if body < 0.45
+        return false
+    gold := ColorShare(150, 234, 262, 250, (r, g, b) => r >= 55 && r <= 130 && g >= 35 && g <= 95 && b <= 25) >= 0.2
+    if body >= 0.6 && gold
+        return true
+    redX := ColorShare(268, 217, 286, 235, (r, g, b) => r >= 170 && g <= 90 && b <= 90) >= 0.3 && MenuXWhite() >= 0.15
+    return body >= 0.6 ? redX : gold && redX
+}
 ; the close X's white cross, every 2 px (0.22+ on every menu in the recordings, 0.09 at most elsewhere).
 ; The red alone was Otherwordly Plane's dark red map (Alex 8 Nov): "Placed slot 3" with nothing placed,
 ; then 50 s of upgrading a unit that wasn't there

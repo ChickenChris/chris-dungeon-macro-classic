@@ -24,7 +24,7 @@ body = r'''#Requires AutoHotkey v2.0
 OnError((e, m) => (FileAppend("ERROR " e.Message " (line " e.Line ")`n", "*"), ExitApp(3)))
 global fails := 0, yen := 0, now := 0, tries := 0, placedUnits := [], goodSpots := Map(), slotStops := Map()
 global slotCap := Map(), walkedHere := false, curMap := "Test", barShown := false, cost := 600, rate := 100
-global cardGrey := false, yenRead := "", logs := []
+global cardGrey := false, yenRead := "", logs := [], realPrice := 0, staleReady := 0
 HillSlot(n) => false                   ; no hill units here (hill_test.sh)
 HillPoints(n) => []
 TickNow() => now
@@ -35,7 +35,12 @@ Check(name, ok, got := "") {
 }
 SlotRoom(n, need) => need
 ; the unit bar not seen (the case that tried without the yen): ready by the yen against the price
-SlotReady(n) => cardGrey ? false : barShown ? true : EnoughYen(n)   ; barShown: the card looks ready whatever the yen (the case Soru hit)
+SlotReady(n) {                         ; barShown: the card looks ready whatever the yen (the case Soru hit)
+    global staleReady
+    if staleReady > 0                  ; the card still looks ready a moment after the last one was paid
+        return (staleReady--, true)
+    return realPrice ? yen >= realPrice : cardGrey ? false : barShown ? true : EnoughYen(n)
+}
 SlotCost(n) => cost
 ReadYen() => yenRead != "" ? yenRead : yen
 CountPlaced(n) => placedUnits.Length
@@ -57,9 +62,10 @@ Wait(ms) {
 TryPlace(x, y, n) {
     global yen, tries
     tries++
-    if yen < cost
+    p := realPrice ? realPrice : cost
+    if yen < p
         return false
-    yen -= cost
+    yen -= p
     return true
 }
 '''
@@ -138,6 +144,21 @@ PlaceSlot(ctx, 3, 1)
 Check("greyed with plenty of yen at its limit (4 of 4): no tries", tries = 0, tries)
 slotCap := Map()
 cardGrey := false
+; Henrik 2 Dec (Sky Island, Snow Reaper at 1400): its price wasn't read, and right after the 2nd was paid the
+; card still looked ready. The 3rd's try failed ("Not enough money!", 1151 yen) and the next spots were tried
+; one after another, each marked bad. After a failed try the card is looked at again: greyed out means the yen,
+; not the spot, so it waits and then places on that same first spot
+yen := 1151, rate := 100, cost := -1, realPrice := 1400, staleReady := 1, yenRead := "", now := 0, tries := 0, placedUnits := [], logs := []
+ctx := NewCtx()
+got := PlaceSlot(ctx, 2, 1)
+bad := 0
+for k, v in ctx.fails
+    bad += v
+Check("price unread, the card ready a moment too long: placed after waiting for the yen", got.Length = 1, got.Length)
+Check("  one try without the yen, not spot after spot", tries = 2, tries)
+Check("  no spot marked bad", bad = 0, bad)
+Check("  on the first spot", ctx.used.Has("40,300"), ctx.used.Count)
+realPrice := 0, staleReady := 0
 FileAppend(fails ? "FAILED " fails "`n" : "ALL PASSED`n", "*", "UTF-8")
 ExitApp fails ? 1 : 0
 '''
