@@ -349,6 +349,10 @@ Tick() {
         ClosePlayerCard()
         return
     }
+    if MistyShopTick() {                     ; the Village Shop over the results (Next showing under it)
+        idleSince := 0
+        return
+    }
 
     ; "Leave Dungeon?" first: the results' Return to lobby / Open Dungeon and the chest screen both stay
     ; behind it. Pressing Open Dungeon there stacked more popups, and the chests behind it were "opened"
@@ -4555,9 +4559,11 @@ PlaceAll(ctx := "") {
 ; a spot that fails twice is skipped. Sets ctx.over if the stage ends.
 ; a hill unit (its switch on the Units page) is placed on the hills the game shows in green while it's
 ; held, never on the usual spots: it only goes on a hill. No hill seen: nothing is tried (RNG 14 Nov: no
-; hills on Spirit Town / Navy Bay, it tried the ground spots and went back to spawn for 10 minutes)
-PlaceSlot(ctx, n, need, hill := false) {
-    if !hill && !HillSlot(n)
+; hills on Spirit Town / Navy Bay, it tried the ground spots and went back to spawn for 10 minutes).
+; hill: a build order step's own choice (true/false), which the Units page's switch doesn't change (Ray 3 Dec:
+; his Zombie's switch was on, the step didn't say "on a hill", it still went on the hills); "": the Units page
+PlaceSlot(ctx, n, need, hill := "") {
+    if hill = "" ? !HillSlot(n) : !hill
         return PlaceSlotAt(ctx, n, need)
     hp := HillPoints(n)
     if !hp.Length
@@ -7578,6 +7584,10 @@ VillageShopClose(endScreen := false) {
         told := true, AddLog("Misty Village: the Village Shop showed over the results, closed it (Leave)")
     return true
 }
+; Misty Tower: the main loop looks for the shop too. Ray 3 Dec (3.2.184, a screenshot): the shop over a VICTORY
+; with the green Next still showing under it. The round's end was seen by that Next (StageOver stops there), and
+; nothing closed the shop: "the screen isn't recognised" for 9 minutes
+MistyShopTick() => TowerMode() && VillageShopOver()
 ; at the results (their XP Progress panel up), looked for every 2 s while the round's end is looked for
 VillageShopOver() {
     static last := 0

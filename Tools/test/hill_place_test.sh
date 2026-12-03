@@ -2,7 +2,10 @@
 # A hill unit only goes on a hill (RNG 14 Nov): with no hill seen it tried the usual ground spots, then
 # "Nothing could be placed... Back to spawn" twice, and gave up after 10 minutes. Now: no hill seen, the
 # step is skipped; hills seen but nothing more fits, it moves on after a minute and never goes back to
-# spawn ("skip the step and move on", "I need it nearby the main units for buffs"). The game is faked.
+# spawn ("skip the step and move on", "I need it nearby the main units for buffs"). With the build order
+# on, its step decides whether a unit goes on a hill, not the Units page's Hill unit switch (Ray 3 Dec: his
+# Zombie in slot 2 had the switch on, the step didn't say "on a hill", it still went on the hills). The game
+# is faked.
 # Run under Wine
 cd "$(dirname "$0")/../.."
 AHK=/tmp/claude-0/-home-claude/cf9d9217-0cd8-5fd7-b7c3-bca236a851f1/scratchpad/ahkbin/AutoHotkey64.exe
@@ -109,8 +112,22 @@ tries := [], now := 0, logs := "", fits := 2, placedUnits := []
 got := PlaceSlot(NewCtx(), 4, 4)
 Check("2 of 4 fit: kept, moves on within about a minute of the last one", got.Length = 2 && now <= 100000, got.Length " placed, " now)
 
+; the build order on (Ray 3 Dec): the step says not on a hill, the Units page's switch is on: the ground
+hillOn := true, hillPts := [{x: 100, y: 120}, {x: 140, y: 120}], tries := [], now := 0, logs := "", fits := 1, placedUnits := []
+got := PlaceSlot(NewCtx(), 2, 1, false)
+Check("build order step not on a hill, the Units page switch on: a ground spot", got.Length = 1 && InStr(StrJoin(tries), "320,300") && !InStr(StrJoin(tries), "100,120"), StrJoin(tries))
+tries := [], now := 0, fits := 1, placedUnits := []
+got := PlaceSlot(NewCtx(), 2, 1, true)
+Check("build order step on a hill: a hill", got.Length = 1 && InStr(StrJoin(tries), "100,120"), StrJoin(tries))
+hillOn := false, tries := [], now := 0, fits := 1, placedUnits := []
+got := PlaceSlot(NewCtx(), 2, 1, true)
+Check("build order step on a hill, the Units page switch off: still a hill", got.Length = 1 && InStr(StrJoin(tries), "100,120"), StrJoin(tries))
+hillOn := true, tries := [], now := 0, fits := 1, placedUnits := []
+got := PlaceSlot(NewCtx(), 2, 1)
+Check("no build order (the Units page): its switch on, a hill as before", got.Length = 1 && InStr(StrJoin(tries), "100,120"), StrJoin(tries))
+
 ; a ground unit that fits nowhere after the walk: still back to spawn once, as before
-hillOn := false, tries := [], now := 0, logs := "", fits := 0, placedUnits := [], respawns := 0
+hillOn := false, tries := [], now := 0, logs := "", fits := 0, placedUnits := [], respawns := 0, hillPts := []
 PlaceSlot(NewCtx(), 2, 1)
 Check("a ground unit that fits nowhere after the walk: back to spawn as before", respawns >= 1, respawns)
 StrJoin(a) {
