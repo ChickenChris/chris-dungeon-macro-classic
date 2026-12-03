@@ -4,7 +4,8 @@
 # browser first, which can ask "Open Roblox?" and wait there). A private server web link has a Roblox app
 # link that does the same: roblox.com/share?code=X&type=Server is roblox://navigation/share_links?code=X&type=Server,
 # and the older roblox.com/games/ID/..?privateServerLinkCode=X is roblox://experiences/start?placeId=ID&linkCode=X.
-# Every other try still opens the link as it's written, so it's never worse than before.
+# The first try opens the link as it's written (Ray 3 Dec: the app link did nothing on his PC), the next the
+# app link, and so on.
 # Lib\Engine.ahk PsDeepLink, Launch. Wine
 cd "$(dirname "$0")/../.."
 AHK=/tmp/claude-0/-home-claude/cf9d9217-0cd8-5fd7-b7c3-bca236a851f1/scratchpad/ahkbin/AutoHotkey64.exe
@@ -48,15 +49,17 @@ Check("not a link: left alone", PsDeepLink("my server") = "", PsDeepLink("my ser
 Check("someone else's site: left alone", PsDeepLink("https://evil.example/share?code=abc&type=Server") = "", PsDeepLink("https://evil.example/share?code=abc&type=Server"))
 
 cfg["psLink"] := " " share " "
+; Ray 3 Dec (3.2.183): the app link did nothing on his PC ("Nothing happened"), 2 minutes lost until he paused.
+; The link as you wrote it first, as before; the app link on the next try
 Launch(1)
-Check("1st try: the Roblox app link, no browser", ran = app, ran)
-Check("the log says so", InStr(lg, "without the browser"), lg)
+Check("1st try: the link as you wrote it (as before)", ran = share, ran)
+Check("the log says the browser", InStr(lg, "browser"), lg)
 lg := ""
 Launch(2)
-Check("2nd try: the link as you wrote it", ran = share, ran)
-Check("the log says the browser", InStr(lg, "browser"), lg)
+Check("2nd try: the Roblox app link, no browser", ran = app, ran)
+Check("the log says so", InStr(lg, "without the browser"), lg)
 Launch(3)
-Check("3rd try: the app link again", ran = app, ran)
+Check("3rd try: the link as you wrote it again", ran = share, ran)
 
 cfg["psLink"] := "roblox://placeId=8304191830"
 Launch(1)

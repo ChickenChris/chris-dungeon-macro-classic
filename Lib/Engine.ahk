@@ -7556,16 +7556,18 @@ EndByColour() => ColorShare(280, 384, 360, 404, (r, g, b) => g >= 170 && r <= 12
 ; The results under it couldn't be read: the end wasn't seen and the macro went on upgrading units on the results
 ; until Chris paused it (debug_20261123_101915, 094046; its Next under the shop is a duller green than the end
 ; check takes). Its title read, then its X (582,210) and "LEAVE THE SHOP?" Leave (Chris's screenshot)
-VillageShopUp() => XpPanelUp() && ShopXShown() || OcrFindWord(240, 175, 330, 70, "i)^village$|^shop", &sx, &sy)
+; endScreen: looked for at the end screen (Replay / Next Floor, no XP panel there; Ray 3 Dec, the shop over Replay):
+; its red X is enough there too. Elsewhere only on the results, as the play chooser has a red X at the same place
+VillageShopUp(endScreen := false) => (endScreen || XpPanelUp()) && ShopXShown() || OcrFindWord(240, 175, 330, 70, "i)^village$|^shop", &sx, &sy)
 ; its red X (566-598 x 196-224) with the white cross, on the results: mmanimals 2 Dec (3.2.182), the shop's glow
 ; pulses behind "Village Shop!", Windows' text reader didn't get the title and the macro sat on the VICTORY under
 ; the shop for 13 minutes. In all 255 recorded frames with the shop (3 players), in none of 387 other results
 ; frames (12 players: at most 0.12 red there)
 ShopXShown() => ColorShare(566, 196, 598, 224, (r, g, b) => r >= 170 && g <= 90 && b <= 90) >= 0.3
     && ColorShare(574, 203, 590, 217, (r, g, b) => r >= 200 && g >= 200 && b >= 200) >= 0.1
-VillageShopClose() {
+VillageShopClose(endScreen := false) {
     static told := false
-    if !VillageShopUp()
+    if !VillageShopUp(endScreen)
         return false
     Clk(582, 210)                               ; its X
     if WaitFor(() => OcrFindWord(220, 310, 380, 90, "i)^leave$", &lx, &ly), 2500, 250)
@@ -8220,12 +8222,12 @@ RejoinToLobby() {
 ; Opens Anime Adventures: your private server link, else a public server. The old "roblox://placeID="
 ; link opened a completely different game for some players after a disconnect (Roblox now wants
 ; "placeId", or its newer experiences/start link): every other try uses the other format. Your private
-; server link the same way: its Roblox app link first (no browser), then the link as you wrote it
+; server link the same way: the link as you wrote it first, then its Roblox app link (no browser)
 Launch(try_ := 1) {
     link := Trim(cfg["psLink"])
     app := link != "" ? PsDeepLink(link) : ""
     try {
-        if app != "" && Mod(try_, 2) {
+        if app != "" && !Mod(try_, 2) {             ; (2nd, 4th try: Ray 3 Dec, the app link did nothing on his PC)
             AddLog("Opening your private server in Roblox, without the browser")
             Run app
         } else if link != "" {

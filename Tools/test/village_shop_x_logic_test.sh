@@ -13,7 +13,7 @@ root = sys.argv[2]
 src = open(f"{root}/Lib/Engine.ahk", encoding="utf-8-sig").read()
 missing = []
 def fn(n):
-    m = re.search(r"^" + n + r"\([^)\n]*\) \{.*?^\}", src, re.S | re.M) or re.search(r"^" + n + r"\(\) =>.*?(?=\n[;A-Za-z])", src, re.S | re.M)
+    m = re.search(r"^" + n + r"\([^)\n]*\) \{.*?^\}", src, re.S | re.M) or re.search(r"^" + n + r"\([^)\n]*\) =>.*?(?=\n[;A-Za-z])", src, re.S | re.M)
     if m:
         return m.group(0)
     missing.append(n)
@@ -31,9 +31,9 @@ Check(name, ok, got := "") {
 ColorShare(x1, y1, x2, y2, test) => look.Get(x1 "," y1, 0)
 XpPanelUp() => xp
 OcrFindWord(x, y, w, h, re, &cx, &cy) => title
-Up(red, white) {
+Up(red, white, endScreen := false) {
     global look := Map("566,196", red, "574,203", white)
-    return VillageShopUp()
+    return VillageShopUp(endScreen)
 }
 '''
 body += "\n".join(parts) + "\n"
@@ -43,6 +43,9 @@ Check("results without the shop (red at most 0.12): not seen", !Up(0.12, 0.5), "
 Check("red but no white cross: not seen", !Up(0.40, 0.0), "seen")
 xp := false
 Check("not on the results (no XP panel): only by its title, as before", !Up(0.40, 0.33), "seen")
+; Ray 3 Dec: the shop over the Replay / Next Floor end screen (no XP panel): looked for there as the end screen's
+Check("the end screen (no XP panel), its red X: seen", Up(0.40, 0.33, true), "not seen")
+Check("  without the red X: not seen", !Up(0.05, 0.33, true), "seen")
 title := true
 Check("  its title read: seen, as before", Up(0, 0), "not seen")
 FileAppend(fails ? "FAILED " fails "`n" : "ALL PASSED`n", "*", "UTF-8")

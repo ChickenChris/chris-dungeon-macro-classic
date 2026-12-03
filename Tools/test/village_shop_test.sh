@@ -80,7 +80,7 @@ for f in ["MistyReplay", "TowerNext"]:
     b = re.search(r"^" + f + r"\(\) \{.*?^\}", mis, re.S | re.M)
     if b or f == "TowerNext":
         b = b.group(0) if b else ""
-        print(("PASS" if re.search(r"\{\n(?:\s*(?:global|static|duo :=|won :=)[^\n]*\n)*\s*VillageShopClose\(\)", b) else "FAIL") + " " + f + ": the shop closed first (it can show over the Replay screen too)")
+        print(("PASS" if re.search(r"\{\n(?:\s*(?:global|static|duo :=|won :=)[^\n]*\n)*\s*VillageShopClose\((?:true)?\)", b) else "FAIL") + " " + f + ": the shop closed first (it can show over the Replay screen too)")
 P
 WINEDEBUG=-all timeout 90 xvfb-run -a wine "$AHK" /ErrorStdOut "Z:${T//\//\\}\\t.ahk" 2>&1 | grep -v "^X conn" | tr -d '\r'
 rm -rf "$T"
