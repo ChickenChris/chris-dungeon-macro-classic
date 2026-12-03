@@ -8222,17 +8222,18 @@ RejoinToLobby() {
 ; Opens Anime Adventures: your private server link, else a public server. The old "roblox://placeID="
 ; link opened a completely different game for some players after a disconnect (Roblox now wants
 ; "placeId", or its newer experiences/start link): every other try uses the other format. Your private
-; server link the same way: the link as you wrote it first, then its Roblox app link (no browser)
+; server link is always opened as you wrote it: the browser signs Roblox in with your account. Its Roblox
+; app link (3.2.182) let the Roblox app sign in by itself: kisurri 3 Dec, it opened on Roblox's sign-in
+; page, and once as another account (level 1) in a public server; Ray 3 Dec: it did nothing
 Launch(try_ := 1) {
+    static told := false
     link := Trim(cfg["psLink"])
-    app := link != "" ? PsDeepLink(link) : ""
     try {
-        if app != "" && !Mod(try_, 2) {             ; (2nd, 4th try: Ray 3 Dec, the app link did nothing on his PC)
-            AddLog("Opening your private server in Roblox, without the browser")
-            Run app
-        } else if link != "" {
-            if app != ""
-                AddLog("Opening your private server link in the browser")
+        if link != "" {
+            if try_ > 1 && !told && RegExMatch(link, "i)^(?:https?://)?(?:www\.|web\.)?roblox\.com/") {
+                told := true
+                AddLog("Opening your private server link again. If your browser asks to open Roblox, tick Always allow and click Open once: the macro can't click your browser")
+            }
             Run link
         } else if Mod(try_, 2)
             Run "roblox://experiences/start?placeId=" AA_PLACE_ID
@@ -8241,22 +8242,6 @@ Launch(try_ := 1) {
     } catch as err {
         AddLog("Couldn't open Roblox: " err.Message)
     }
-}
-
-; your private server's web link as the Roblox app's own link, which opens Roblox without the browser
-; (kazuya 30 Nov: after a disconnect his link was opened again and Roblox never came back; a web link
-; opens the browser first, which can ask "Open Roblox?" and wait there): roblox.com/share?code=X&type=Server
-; and the older roblox.com/games/ID/..?privateServerLinkCode=X. "" for anything else (a roblox:// link
-; already, another kind of share link, another site): that one is opened as it is
-PsDeepLink(link) {
-    if !RegExMatch(link, "i)^(?:https?://)?(?:www\.|web\.)?roblox\.com/")
-        return ""
-    if RegExMatch(link, "i)^[^?#]*/share\?") && RegExMatch(link, "i)[?&]type=Server(?:[&#]|$)")
-        && RegExMatch(link, "i)[?&]code=([A-Za-z0-9_-]+)", &c)
-        return "roblox://navigation/share_links?code=" c[1] "&type=Server"
-    if RegExMatch(link, "i)^[^?#]*/games/(\d+)", &g) && RegExMatch(link, "i)[?&]privateServerLinkCode=([A-Za-z0-9_-]+)", &c)
-        return "roblox://experiences/start?placeId=" g[1] "&linkCode=" c[1]
-    return ""
 }
 
 ; closes the Roblox that's open (its own process too if it hangs), e.g. a game that isn't Anime Adventures
